@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/scramb/ShamanHelper/compare/v0.4.0...v0.5.0) (2026-12-27)
+
+
+### Features
+
+* add addon logo ([#3](https://github.com/scramb/ShamanHelper/issues/3)) ([2fa9172](https://github.com/scramb/ShamanHelper/commit/2fa9172423db3a7837c45c628dfc7bdd68deadd7))
+
 ## [0.4.0](https://github.com/scramb/ShamanHelper/compare/v0.3.1...v0.4.0) (2026-12-27)
 
 
