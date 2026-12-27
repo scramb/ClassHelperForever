@@ -1,5 +1,5 @@
 -- ShamanHelper
--- Enhancement shaman helpers for WoW Forever.
+-- Shaman helpers for WoW Forever (mainly Enhancement, plus procs from all three trees).
 --
 -- In WoW Forever, auras are secret in combat: addon code can't read stacks, or even whether a buff exists.
 -- Blizzard's AuraContainer (CustomAuraContainerTemplate) can still SHOW an aura: a slot button that the game shows
@@ -10,6 +10,8 @@
 --   * Missing shield: a warning sits BEHIND the shield slot's opaque button; while the shield is up it's covered.
 --   * Flame Shock: a duration bar on the target, again over a warning.
 --   * Freecast (Clearcasting from Elemental Focus): a glowing icon with a duration bar, shown only while it's up.
+--   * Procs: a row of talent buffs from all three trees (Flurry, Stormstrike's buff, Rage of the Farseer, Lightning
+--     Mastery, Elemental Devastation, Nature's Swiftness, Riptide on the target), each shown only while it's up.
 -- Weapon imbues are read out of combat only (the last state stays during combat).
 -- Out of combat, auras are readable: the addon learns the real spell IDs by name and rebuilds the slots.
 
@@ -31,7 +33,26 @@ local GROUPS = {
     -- Freecast: Clearcasting from Elemental Focus (next damage spell costs no mana).
     clearcasting = { names = { "Clearcasting" }, filter = "HELPFUL", unit = "player",
         ids = { 16246 } },
+    -- Procs and talent buffs (see PROCS). Forever renamed or added several of these, so some IDs are only learned
+    -- by name: an empty list means the slot waits until the buff was seen once out of combat.
+    flurry = { names = { "Flurry" }, filter = "HELPFUL", unit = "player",
+        ids = { 16257, 16277, 16278, 16279, 16280 } },
+    ssBuff = { names = { "Stormstrike" }, filter = "HELPFUL", unit = "player",
+        ids = { 17364 } },
+    farseer = { names = { "Rage of the Farseer" }, filter = "HELPFUL", unit = "player",
+        ids = {} },
+    lightningMastery = { names = { "Lightning Mastery", "Elemental Mastery" }, filter = "HELPFUL", unit = "player",
+        ids = { 16166 } },
+    elementalDevastation = { names = { "Elemental Devastation" }, filter = "HELPFUL", unit = "player",
+        ids = { 29177, 29178, 30165 } },
+    naturesSwiftness = { names = { "Nature's Swiftness" }, filter = "HELPFUL", unit = "player",
+        ids = { 16188 } },
+    riptide = { names = { "Riptide" }, filter = "HELPFUL|PLAYER", unit = "target",
+        ids = { 1239242, 1239243 } },
 }
+-- Player buffs learned by name out of combat (UNIT_AURA / login).
+local PLAYER_SCAN = { "maelstrom", "shield", "clearcasting", "flurry", "ssBuff", "farseer", "lightningMastery",
+    "elementalDevastation", "naturesSwiftness" }
 
 -- Offsets of each element's center from the screen center, in UIParent units (independent of the element's scale).
 local DEFAULT_POS = {
@@ -41,6 +62,7 @@ local DEFAULT_POS = {
     clearcasting = { x = 0, y = -150 },
     flameShock = { x = 0, y = -205 },
     imbue = { x = 0, y = -235 },
+    procs = { x = 0, y = -55 },
 }
 
 local db
@@ -388,6 +410,90 @@ local function buildClearcasting(el)
     end) } }
 end
 
+-- Procs: one aura slot per enabled proc, side by side. A slot's button only shows while its aura is up, so a proc
+-- you don't have just leaves its place empty: that's why the defaults are the Enhancement ones and the rest are
+-- switched on in the config window. A proc without any known ID yet is left out until it's learned by name.
+local PROCS = {
+    { key = "flurry", label = "Flurry", charges = 3, default = true },
+    { key = "ssBuff", label = "Sturmschlag-Buff", default = true },
+    { key = "farseer", label = "Farseer", default = true },
+    { key = "lightningMastery", label = "Lightning Mastery" },
+    { key = "elementalDevastation", label = "Elem. Devastation" },
+    { key = "naturesSwiftness", label = "Nature's Swiftness" },
+    { key = "riptide", label = "Riptide (Ziel)" },
+}
+local PROC_SIZE, PROC_GAP = 36, 4
+
+local function procEnabled(p)
+    local v = db.procEnabled[p.key]
+    if v == nil then return p.default == true end
+    return v
+end
+
+local function buildProcs(el)
+    local content = el.content
+    local results, n, waiting = {}, 0, {}
+    for _, p in ipairs(PROCS) do
+        if procEnabled(p) then
+            if next(idSet(p.key)) == nil then
+                waiting[#waiting + 1] = p.label
+            else
+                local x = n * (PROC_SIZE + PROC_GAP)
+                n = n + 1
+                local tex = iconFor(p.key)
+                results[#results + 1] = { addSlot(content, "ShamanHelperP_" .. p.key, p.key, 10, function(button)
+                    button:ClearAllPoints()
+                    button:SetPoint("TOPLEFT", content, "TOPLEFT", x, 0)
+                    button:SetSize(PROC_SIZE, PROC_SIZE + 6)
+                    local icon = iconTexture(button, "ARTWORK", tex, PROC_SIZE)
+                    icon:SetPoint("TOP")
+                    local timeBg = button:CreateTexture(nil, "BACKGROUND")
+                    timeBg:SetPoint("BOTTOMLEFT")
+                    timeBg:SetPoint("BOTTOMRIGHT")
+                    timeBg:SetHeight(6)
+                    timeBg:SetColorTexture(0, 0, 0, 0.75)
+                    local timer = newFrame("StatusBar", button)
+                    timer:SetPoint("BOTTOMLEFT", 1, 1)
+                    timer:SetPoint("BOTTOMRIGHT", -1, 1)
+                    timer:SetHeight(4)
+                    timer:SetStatusBarTexture(WHITE)
+                    timer:SetStatusBarColor(1, 0.8, 0.2)
+                    timer:SetMinMaxValues(0, 1)
+                    timer:SetValue(0)
+                    button:SetDurationBar(timer, { direction = Enum.StatusBarTimerDirection.RemainingTime })
+                    if p.charges then
+                        -- Charges left, as segments over the lower edge of the icon.
+                        local barBg = button:CreateTexture(nil, "OVERLAY")
+                        barBg:SetPoint("BOTTOMLEFT", icon, "BOTTOMLEFT", 0, 0)
+                        barBg:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 0, 0)
+                        barBg:SetHeight(6)
+                        barBg:SetColorTexture(0, 0, 0, 0.75)
+                        local bar = newFrame("StatusBar", button)
+                        bar:SetPoint("BOTTOMLEFT", icon, "BOTTOMLEFT", 1, 1)
+                        bar:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -1, 1)
+                        bar:SetHeight(4)
+                        bar:SetStatusBarTexture(WHITE)
+                        bar:SetStatusBarColor(0.25, 0.65, 1)
+                        bar:SetMinMaxValues(0, p.charges)
+                        bar:SetValue(0)
+                        for i = 1, p.charges - 1 do
+                            local d = bar:CreateTexture(nil, "OVERLAY")
+                            d:SetColorTexture(0, 0, 0, 1)
+                            d:SetWidth(2)
+                            d:SetPoint("TOP", bar, "TOPLEFT", (PROC_SIZE - 2) * i / p.charges, 0)
+                            d:SetPoint("BOTTOM", bar, "BOTTOMLEFT", (PROC_SIZE - 2) * i / p.charges, 0)
+                        end
+                        button:SetApplicationBar(bar, { minApplications = 0, maxApplications = p.charges })
+                    end
+                end) }
+            end
+        end
+    end
+    el.root:SetSize(math.max(n, 1) * (PROC_SIZE + PROC_GAP) - PROC_GAP, PROC_SIZE + 6)
+    if #waiting > 0 then log("procs waiting for an ID: " .. table.concat(waiting, ", ")) end
+    return results
+end
+
 local function buildImbue(el)
     local warn = CreateFrame("Frame", nil, el.content)
     warn:SetAllPoints()
@@ -416,6 +522,23 @@ local COOLDOWNS = {
         { name = "Earth Shock", ids = { 8042, 8044, 8045, 8046, 10412, 10413, 10414 } },
         { name = "Flame Shock", ids = { 8050, 8052, 8053, 10447, 10448, 29228 } },
         { name = "Frost Shock", ids = { 8056, 8058, 10472, 10473 } },
+    } },
+    -- Other trees; only shown when you know the spell. Forever-only spells are found by name.
+    { key = "farseer", label = "Farseer", spells = {
+        { name = "Rage of the Farseer", ids = {} },
+    } },
+    { key = "lightningMastery", label = "Lightning Mastery", spells = {
+        { name = "Lightning Mastery", ids = {} },
+        { name = "Elemental Mastery", ids = { 16166 } },
+    } },
+    { key = "naturesSwiftness", label = "Nature's Swiftness", spells = {
+        { name = "Nature's Swiftness", ids = { 16188 } },
+    } },
+    { key = "riptide", label = "Riptide", spells = {
+        { name = "Riptide", ids = { 1239242, 1239243 } },
+    } },
+    { key = "manaTide", label = "Mana Tide", spells = {
+        { name = "Mana Tide Totem", ids = { 16190, 17354, 17359 } },
     } },
 }
 local CD_SIZE, CD_GAP, CD_DIM = 36, 4, 0.35
@@ -551,6 +674,7 @@ local ELEMENTS = {
     { key = "clearcasting", label = "Freecast", w = 44, h = 52, build = buildClearcasting },
     { key = "flameShock", label = "Flammenschock", w = 200, h = 18, build = buildFlameShock },
     { key = "imbue", label = "Waffenverzauberung", w = 200, h = 20, build = buildImbue },
+    { key = "procs", label = "Procs", w = 116, h = 42, build = buildProcs },
 }
 
 local function posOf(key)
@@ -885,7 +1009,7 @@ end
 local function buildConfig()
     local f = CreateFrame("Frame", "ShamanHelperConfig", UIParent, "BasicFrameTemplateWithInset")
     local rowH = 32
-    f:SetSize(520, 174 + #ELEMENTS * rowH)
+    f:SetWidth(520) -- height set after the check boxes are laid out
     f:SetPoint("TOP", UIParent, "TOP", 0, -80)
     f:SetFrameStrata("DIALOG")
     f:SetClampedToScreen(true)
@@ -919,24 +1043,38 @@ local function buildConfig()
             function() return (select(3, posOf(key))) end, function(v) setPos(key, nil, nil, v) end)
     end
 
-    -- Which cooldowns to show.
-    local cdTitle = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    cdTitle:SetPoint("BOTTOMLEFT", 16, 112)
-    cdTitle:SetText("Cooldowns anzeigen:")
-    local cdChecks = {}
-    for i, cd in ipairs(COOLDOWNS) do
-        local c = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-        c:SetSize(24, 24)
-        c:SetPoint("BOTTOMLEFT", 16 + (i - 1) * 122, 84)
-        local t = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        t:SetPoint("LEFT", c, "RIGHT", 2, 0)
-        t:SetText(cd.label)
-        c:SetScript("OnClick", function(self)
-            db.cdEnabled[cd.key] = self:GetChecked() and true or false
-            rebuildCooldowns()
-        end)
-        cdChecks[cd.key] = c
+    -- Check boxes, four to a row, below the element rows. Returns the boxes and the next free y.
+    local function checkGrid(titleText, items, top, onClick)
+        local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        t:SetPoint("TOPLEFT", 16, top)
+        t:SetText(titleText)
+        local checks = {}
+        for i, item in ipairs(items) do
+            local col, row = (i - 1) % 4, math.floor((i - 1) / 4)
+            local c = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+            c:SetSize(24, 24)
+            c:SetPoint("TOPLEFT", 16 + col * 122, top - 18 - row * 24)
+            local label = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            label:SetPoint("LEFT", c, "RIGHT", 2, 0)
+            label:SetText(item.label)
+            c:SetScript("OnClick", function(self) onClick(item, self:GetChecked() and true or false) end)
+            checks[item.key] = c
+        end
+        return checks, top - 18 - math.ceil(#items / 4) * 24 - 10
     end
+
+    local top = -58 - #ELEMENTS * rowH - 4
+    local cdChecks, procChecks
+    cdChecks, top = checkGrid("Cooldowns anzeigen:", COOLDOWNS, top, function(cd, on)
+        db.cdEnabled[cd.key] = on
+        rebuildCooldowns()
+    end)
+    procChecks, top = checkGrid("Procs anzeigen (nur solange aktiv):", PROCS, top, function(p, on)
+        if InCombatLockdown() then say("Im Kampf nicht möglich.") return end
+        db.procEnabled[p.key] = on
+        rebuild(false)
+    end)
+    f:SetHeight(-top + 84)
 
     local hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hint:SetPoint("BOTTOMLEFT", 16, 46)
@@ -961,6 +1099,7 @@ local function buildConfig()
         for _, show in ipairs(shows) do show() end
         mm:SetChecked(not db.minimap.hide)
         for key, c in pairs(cdChecks) do c:SetChecked(db.cdEnabled[key] ~= false) end
+        for _, p in ipairs(PROCS) do procChecks[p.key]:SetChecked(procEnabled(p)) end
     end
     f:SetScript("OnHide", function()
         if moving and not InCombatLockdown() then setMoving(false, true) end
@@ -1033,6 +1172,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
         end
         db.scale = db.scale or {}
         db.cdEnabled = db.cdEnabled or {}
+        db.procEnabled = db.procEnabled or {}
         db.minimap = db.minimap or { angle = 225, hide = false }
         db.learned = db.learned or {}
         for key in pairs(GROUPS) do db.learned[key] = db.learned[key] or {} end
@@ -1052,7 +1192,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
             say("|cffff4040AuraContainer-API nicht gefunden.|r Bitte /sh status an Claude schicken.")
         end
         inCombat = InCombatLockdown()
-        scanUnit("player", "HELPFUL", { "maelstrom", "shield", "clearcasting" })
+        scanUnit("player", "HELPFUL", PLAYER_SCAN)
         rebuild(true)
         makeMinimapButton()
         registerSettings()
@@ -1084,15 +1224,17 @@ ev:SetScript("OnEvent", function(_, event, ...)
         if InCombatLockdown() then return end
         local _, info = ...
         if info and not info.isFullUpdate and not info.addedAuras then return end
-        scanUnit("player", "HELPFUL", { "maelstrom", "shield", "clearcasting" })
+        scanUnit("player", "HELPFUL", PLAYER_SCAN)
         if dirty then rebuild(false) end
     elseif event == "PLAYER_TARGET_CHANGED" then
         scanUnit("target", "HARMFUL|PLAYER", { "flameShock" })
+        scanUnit("target", "HELPFUL|PLAYER", { "riptide" })
         if dirty then rebuild(false) end
         refreshWarnings()
     elseif event == "PLAYER_REGEN_ENABLED" then
         inCombat = false
         scanUnit("target", "HARMFUL|PLAYER", { "flameShock" })
+        scanUnit("target", "HELPFUL|PLAYER", { "riptide" })
         if dirty then rebuild(false) end
         refreshWarnings()
         updateImbues()

@@ -14,7 +14,8 @@ füllt – Lua vergleicht dabei nichts.
 | **Schild** | Blitzschlag-/Wasser-/Erdschild mit Ladungen; rote Warnung „SCHILD!“, wenn er fehlt |
 | **Freecast** | Freizaubern (Clearcasting durch *Elementarfokus*): leuchtendes Icon mit Restdauer, solange der nächste Schadenszauber kein Mana kostet |
 | **Flammenschock** | Restdauer auf dem Ziel; Warnung „FLAMMENSCHOCK FEHLT“ im Kampf |
-| **Cooldowns** | Sturmschlag und Schocks mit Cooldown-Swipe |
+| **Cooldowns** | Sturmschlag und Schocks mit Cooldown-Swipe; außerdem Rage of the Farseer, Lightning Mastery, Nature's Swiftness, Riptide und Mana Tide Totem, sofern du sie kennst |
+| **Procs** | Eine Leiste mit Talent-Buffs aus allen drei Bäumen, jeder nur sichtbar, solange er aktiv ist: Flurry (mit Ladungen), Sturmschlag-Buff, Rage of the Farseer, Lightning Mastery, Elemental Devastation, Nature's Swiftness und Riptide auf dem Ziel. Standardmäßig an sind die Verstärker-Procs, die anderen schaltest du in `/sh` dazu |
 | **Waffenverzauberung** | Hinweis, wenn Haupt- oder Nebenhand nicht (mehr lange) verzaubert ist – wird außerhalb des Kampfs geprüft |
 
 Unbekannte Spell-IDs lernt das Addon außerhalb des Kampfs automatisch über den Namen dazu.
