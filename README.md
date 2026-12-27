@@ -1,3 +1,5 @@
+<p align="center"><img src="Media/logo.png" width="160" alt="ShamanHelper-Logo"></p>
+
 # ShamanHelper
 
 Ein kleines Addon für Verstärker-Schamanen in **WoW Forever**.

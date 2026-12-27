@@ -35,6 +35,8 @@ jobs:
         run: |
           mkdir -p dist/ShamanHelper
           cp ShamanHelper.toc ShamanHelper.lua LICENSE README.md CHANGELOG.md dist/ShamanHelper/
+          mkdir -p dist/ShamanHelper/Media
+          cp Media/Logo.tga dist/ShamanHelper/Media/
           cd dist
           zip -r "ShamanHelper-${{ needs.release-please.outputs.tag_name }}.zip" ShamanHelper
 
