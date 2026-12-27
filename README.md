@@ -21,8 +21,21 @@ Unbekannte Spell-IDs lernt das Addon außerhalb des Kampfs automatisch über den
 
 ## Installation
 
-Den Ordner `ShamanHelper` nach
-`World of Warcraft\_forever_\Interface\AddOns\` kopieren und das Spiel neu starten.
+Die neueste `ShamanHelper-vX.Y.Z.zip` von der [Releases-Seite](https://github.com/scramb/ShamanHelper/releases)
+laden, nach `World of Warcraft\_forever_\Interface\AddOns\` entpacken (es entsteht der Ordner `ShamanHelper`) und das
+Spiel neu starten.
+
+## Releases
+
+Releases baut [release-please](https://github.com/googleapis/release-please) automatisch aus
+[Conventional Commits](https://www.conventionalcommits.org/de/) auf `main`:
+
+- `fix: …` → Patch-Version (0.3.1 → 0.3.2)
+- `feat: …` → Minor-Version (0.3.1 → 0.4.0); vor 1.0.0 zählt auch ein Breaking Change (`feat!: …`) nur als Minor-Version
+- `docs:`, `chore:`, `ci:` … → kein Release
+
+release-please hält dafür einen Release-PR offen, der Version (`ShamanHelper.toc`, `version.txt`) und `CHANGELOG.md`
+nachführt. Wird er gemergt, entsteht das GitHub-Release samt Addon-ZIP.
 
 ## Befehle
 
