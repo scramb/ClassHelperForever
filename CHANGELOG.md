@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/scramb/ShamanHelper/compare/v0.5.0...v0.6.0) (2026-12-27)
+
+
+### Features
+
+* follow the client language and add a Move/Lock button ([#5](https://github.com/scramb/ShamanHelper/issues/5)) ([0314edf](https://github.com/scramb/ShamanHelper/commit/0314edf9ee4400e6a86adc47b6e7e0efccfbc9d3))
+
 ## [0.5.0](https://github.com/scramb/ShamanHelper/compare/v0.4.0...v0.5.0) (2026-12-27)
 
 
