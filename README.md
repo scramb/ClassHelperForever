@@ -41,3 +41,7 @@ Den Ordner `ShamanHelper` nach
 
 - Einen Swing-Timer bringt WoW Forever selbst mit (`Blizzard_SwingTimer`), deshalb hat ShamanHelper keinen eigenen.
 - Die Oberfläche ist auf Deutsch.
+
+## Lizenz
+
+[MIT](LICENSE)
