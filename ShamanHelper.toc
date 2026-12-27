@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: ShamanHelper
+## Notes: Enhancement shaman helpers for WoW Forever: Maelstrom Weapon, missing shield, Flame Shock, Clearcasting (freecast), weapon imbues.
+## Author: carsc
+## Version: 0.3.1
+## SavedVariables: ShamanHelperDB
+
+ShamanHelper.lua
