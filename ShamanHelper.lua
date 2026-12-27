@@ -18,6 +18,59 @@
 local ADDON = ...
 local PREFIX = "|cff0070ddShamanHelper|r: "
 local WHITE = "Interface\\Buttons\\WHITE8X8"
+
+-- Localization: English text is both the key and the default; other client languages override it below.
+local L = setmetatable({}, { __index = function(_, k) return k end })
+if GetLocale() == "deDE" then
+    for en, de in pairs({
+        ["SHIELD!"] = "SCHILD!",
+        ["FLAME SHOCK MISSING"] = "FLAMMENSCHOCK FEHLT",
+        ["Flame Shock"] = "Flammenschock",
+        ["FREE"] = "GRATIS",
+        ["Stormstrike buff"] = "Sturmschlag-Buff",
+        ["Riptide (target)"] = "Springflut (Ziel)",
+        ["Stormstrike"] = "Sturmschlag",
+        ["Shocks"] = "Schocks",
+        ["Shield"] = "Schild",
+        ["Weapon imbue"] = "Waffenverzauberung",
+        ["Not possible in combat."] = "Im Kampf nicht möglich.",
+        ["Imbue main hand!"] = "Haupthand verzaubern!",
+        ["Imbue both weapons!"] = "Beide Waffen verzaubern!",
+        ["Imbue off hand!"] = "Nebenhand verzaubern!",
+        ["Learned new spell ID: %s (%d)"] = "Neue Spell-ID gelernt: %s (%d)",
+        ["Elements unlocked: drag them with the mouse."] = "Elemente entsperrt: mit der Maus verschieben.",
+        ["Elements locked, positions saved."] = "Elemente gesperrt, Positionen gespeichert.",
+        ["Only out of combat."] = "Nur außerhalb des Kampfs.",
+        ["Saved to SavedVariables (ShamanHelperDB.scan)."] = "Gespeichert in SavedVariables (ShamanHelperDB.scan).",
+        ["Positions reset."] = "Positionen zurückgesetzt.",
+        ["Click: options"] = "Klick: Einstellungen",
+        ["Drag: move this button"] = "Ziehen: Button verschieben",
+        ["ShamanHelper – Options"] = "ShamanHelper – Einstellungen",
+        ["Element"] = "Element",
+        ["Scale"] = "Größe",
+        ["Show cooldowns:"] = "Cooldowns anzeigen:",
+        ["Show procs (only while active):"] = "Procs anzeigen (nur solange aktiv):",
+        ["X/Y = offset from the screen center. +/- moves by 5, with Shift by 1. Click Move to drag the elements with the mouse, Lock to fix them in place."] = "X/Y = Abstand zur Bildschirmmitte. +/- verschiebt um 5, mit Shift um 1. Mit „Verschieben“ ziehst du die Elemente mit der Maus, „Sperren“ fixiert sie.",
+        ["Reset all"] = "Alles zurücksetzen",
+        ["Show minimap button"] = "Minimap-Button anzeigen",
+        ["Set the elements' position and scale in the ShamanHelper window."] = "Position und Größe der Elemente stellst du im ShamanHelper-Fenster ein.",
+        ["Open options"] = "Einstellungen öffnen",
+        ["|cffff4040AuraContainer API not found.|r Please report the output of /sh status."] = "|cffff4040AuraContainer-API nicht gefunden.|r Bitte die Ausgabe von /sh status melden.",
+        ["on"] = "an",
+        ["Commands: /sh (options), /sh move (unlock/lock elements), /sh minimap (button on/off), /sh scan (list auras + IDs), /sh status, /sh rebuild, /sh reset, /sh debug"] = "Befehle: /sh (Einstellungen), /sh move (Elemente entsperren/sperren), /sh minimap (Button an/aus), /sh scan (Buffs + IDs auflisten), /sh status, /sh rebuild, /sh reset, /sh debug",
+        ["off"] = "aus",
+        ["Move"] = "Verschieben",
+        ["Lock"] = "Sperren",
+        ["Freecast"] = "Freecast",
+        ["Procs"] = "Procs",
+        ["Cooldowns"] = "Cooldowns",
+        ["Maelstrom"] = "Mahlstrom",
+        ["Flurry"] = "Schlaghagel",
+        ["Nature's Swiftness"] = "Schnelligkeit der Natur",
+        ["Riptide"] = "Springflut",
+        ["Mana Tide"] = "Manaflut",
+    }) do L[en] = de end
+end
 local GLOW = "Interface\\Buttons\\UI-ActionButton-Border"
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 
@@ -302,7 +355,7 @@ local function buildShield(el)
     ic:SetVertexColor(1, 0.45, 0.45)
     local txt = warn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     txt:SetPoint("BOTTOM", 0, 3)
-    txt:SetText("SCHILD!")
+    txt:SetText(L["SHIELD!"])
     txt:SetTextColor(1, 0.9, 0.2)
     pulse(warn, 0.45, 0.5)
     el.warn = warn
@@ -340,7 +393,7 @@ local function buildFlameShock(el)
     bg:SetColorTexture(0.55, 0, 0, 0.85)
     local txt = warn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     txt:SetPoint("CENTER")
-    txt:SetText("FLAMMENSCHOCK FEHLT")
+    txt:SetText(L["FLAME SHOCK MISSING"])
     txt:SetTextColor(1, 0.9, 0.2)
     pulse(warn, 0.5, 0.5)
     el.warn = warn
@@ -363,7 +416,7 @@ local function buildFlameShock(el)
         timer:SetValue(0)
         local label = timer:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         label:SetPoint("LEFT", 4, 0)
-        label:SetText("Flammenschock")
+        label:SetText(L["Flame Shock"])
         button:SetDurationBar(timer, { direction = Enum.StatusBarTimerDirection.RemainingTime })
     end) } }
 end
@@ -391,7 +444,7 @@ local function buildClearcasting(el)
         pulse(holder, 0.3, 0.35)
         local txt = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         txt:SetPoint("BOTTOM", icon, "BOTTOM", 0, 2)
-        txt:SetText("GRATIS")
+        txt:SetText(L["FREE"])
         txt:SetTextColor(0.6, 1, 1)
         local timeBg = button:CreateTexture(nil, "BACKGROUND")
         timeBg:SetPoint("BOTTOMLEFT")
@@ -414,13 +467,13 @@ end
 -- you don't have just leaves its place empty: that's why the defaults are the Enhancement ones and the rest are
 -- switched on in the config window. A proc without any known ID yet is left out until it's learned by name.
 local PROCS = {
-    { key = "flurry", label = "Flurry", charges = 3, default = true },
-    { key = "ssBuff", label = "Sturmschlag-Buff", default = true },
+    { key = "flurry", label = L["Flurry"], charges = 3, default = true },
+    { key = "ssBuff", label = L["Stormstrike buff"], default = true },
     { key = "farseer", label = "Farseer", default = true },
     { key = "lightningMastery", label = "Lightning Mastery" },
     { key = "elementalDevastation", label = "Elem. Devastation" },
-    { key = "naturesSwiftness", label = "Nature's Swiftness" },
-    { key = "riptide", label = "Riptide (Ziel)" },
+    { key = "naturesSwiftness", label = L["Nature's Swiftness"] },
+    { key = "riptide", label = L["Riptide (target)"] },
 }
 local PROC_SIZE, PROC_GAP = 36, 4
 
@@ -515,10 +568,10 @@ end
 -- Each entry's spells are tried in order; the first one you know is shown (the shocks share one cooldown, so one
 -- icon stands for all of them). IDs are Classic Era ranks, highest known rank wins; failing that, by name.
 local COOLDOWNS = {
-    { key = "stormstrike", label = "Sturmschlag", spells = {
+    { key = "stormstrike", label = L["Stormstrike"], spells = {
         { name = "Stormstrike", ids = { 17364 } },
     } },
-    { key = "shocks", label = "Schocks", spells = {
+    { key = "shocks", label = L["Shocks"], spells = {
         { name = "Earth Shock", ids = { 8042, 8044, 8045, 8046, 10412, 10413, 10414 } },
         { name = "Flame Shock", ids = { 8050, 8052, 8053, 10447, 10448, 29228 } },
         { name = "Frost Shock", ids = { 8056, 8058, 10472, 10473 } },
@@ -531,13 +584,13 @@ local COOLDOWNS = {
         { name = "Lightning Mastery", ids = {} },
         { name = "Elemental Mastery", ids = { 16166 } },
     } },
-    { key = "naturesSwiftness", label = "Nature's Swiftness", spells = {
+    { key = "naturesSwiftness", label = L["Nature's Swiftness"], spells = {
         { name = "Nature's Swiftness", ids = { 16188 } },
     } },
-    { key = "riptide", label = "Riptide", spells = {
+    { key = "riptide", label = L["Riptide"], spells = {
         { name = "Riptide", ids = { 1239242, 1239243 } },
     } },
-    { key = "manaTide", label = "Mana Tide", spells = {
+    { key = "manaTide", label = L["Mana Tide"], spells = {
         { name = "Mana Tide Totem", ids = { 16190, 17354, 17359 } },
     } },
 }
@@ -668,13 +721,13 @@ local function buildCooldowns(el)
 end
 
 local ELEMENTS = {
-    { key = "cooldowns", label = "Cooldowns", w = 76, h = 36, build = buildCooldowns },
-    { key = "maelstrom", label = "Maelstrom", w = 52, h = 70, build = buildMaelstrom },
-    { key = "shield", label = "Schild", w = 44, h = 50, build = buildShield },
-    { key = "clearcasting", label = "Freecast", w = 44, h = 52, build = buildClearcasting },
-    { key = "flameShock", label = "Flammenschock", w = 200, h = 18, build = buildFlameShock },
-    { key = "imbue", label = "Waffenverzauberung", w = 200, h = 20, build = buildImbue },
-    { key = "procs", label = "Procs", w = 116, h = 42, build = buildProcs },
+    { key = "cooldowns", label = L["Cooldowns"], w = 76, h = 36, build = buildCooldowns },
+    { key = "maelstrom", label = L["Maelstrom"], w = 52, h = 70, build = buildMaelstrom },
+    { key = "shield", label = L["Shield"], w = 44, h = 50, build = buildShield },
+    { key = "clearcasting", label = L["Freecast"], w = 44, h = 52, build = buildClearcasting },
+    { key = "flameShock", label = L["Flame Shock"], w = 200, h = 18, build = buildFlameShock },
+    { key = "imbue", label = L["Weapon imbue"], w = 200, h = 20, build = buildImbue },
+    { key = "procs", label = L["Procs"], w = 116, h = 42, build = buildProcs },
 }
 
 local function posOf(key)
@@ -693,7 +746,7 @@ local function applyPos(key)
 end
 
 local function setPos(key, x, y, s)
-    if InCombatLockdown() then say("Im Kampf nicht möglich.") return end
+    if InCombatLockdown() then say(L["Not possible in combat."]) return end
     local ox, oy, os = posOf(key)
     db.pos[key] = { x = math.floor((x or ox) + 0.5), y = math.floor((y or oy) + 0.5) }
     db.scale[key] = math.max(0.5, math.min(2.5, s or os))
@@ -756,7 +809,7 @@ local function updateImbues()
     local el = elements.imbue
     if not el or not el.warn then return end
     if moving then
-        el.warn.text:SetText("Haupthand verzaubern!")
+        el.warn.text:SetText(L["Imbue main hand!"])
         el.warn:Show()
         return
     end
@@ -772,11 +825,11 @@ local function updateImbues()
     end
     local needOH = ohWeapon and (not hasOH or (ohExp or 0) < soon)
     if needMH and needOH then
-        el.warn.text:SetText("Beide Waffen verzaubern!")
+        el.warn.text:SetText(L["Imbue both weapons!"])
     elseif needMH then
-        el.warn.text:SetText("Haupthand verzaubern!")
+        el.warn.text:SetText(L["Imbue main hand!"])
     elseif needOH then
-        el.warn.text:SetText("Nebenhand verzaubern!")
+        el.warn.text:SetText(L["Imbue off hand!"])
     end
     el.warn:SetShown(needMH or needOH)
 end
@@ -796,7 +849,7 @@ local function scanUnit(unit, filter, keys)
                     idCache[key] = nil
                     if not isSecret(aura.icon) then db.icons[key] = aura.icon end
                     dirty = true
-                    say(string.format("Neue Spell-ID gelernt: %s (%d)", name, id))
+                    say(string.format(L["Learned new spell ID: %s (%d)"], name, id))
                     log(string.format("learned %s %s %d", key, name, id))
                 end
             end
@@ -873,17 +926,17 @@ local function rebuildCooldowns()
 end
 
 local function setMoving(on, quiet)
-    if InCombatLockdown() then say("Im Kampf nicht möglich.") return end
+    if InCombatLockdown() then say(L["Not possible in combat."]) return end
     moving = on
     for _, el in pairs(elements) do el.root.mover:SetShown(on) end
     refreshWarnings()
     updateImbues()
     refreshConfig()
-    if not quiet then say(on and "Elemente mit der Maus verschiebbar." or "Positionen gespeichert.") end
+    if not quiet then say(on and L["Elements unlocked: drag them with the mouse."] or L["Elements locked, positions saved."]) end
 end
 
 local function scanCommand()
-    if InCombatLockdown() then say("Nur außerhalb des Kampfs.") return end
+    if InCombatLockdown() then say(L["Only out of combat."]) return end
     db.scan = {}
     local function dump(unit, filter)
         for i = 1, 40 do
@@ -897,7 +950,7 @@ local function scanCommand()
     end
     dump("player", "HELPFUL")
     dump("target", "HARMFUL|PLAYER")
-    say("Gespeichert in SavedVariables (ShamanHelperDB.scan).")
+    say(L["Saved to SavedVariables (ShamanHelperDB.scan)."])
 end
 
 ---------------------------------------------------------------------------
@@ -908,12 +961,12 @@ local toggleConfig, openConfig
 local minimapButton
 
 local function resetAll()
-    if InCombatLockdown() then say("Im Kampf nicht möglich.") return end
+    if InCombatLockdown() then say(L["Not possible in combat."]) return end
     wipe(db.pos)
     wipe(db.scale)
     for _, def in ipairs(ELEMENTS) do applyPos(def.key) end
     refreshConfig()
-    say("Positionen zurückgesetzt.")
+    say(L["Positions reset."])
 end
 
 local function makeButton(parent, text, w, h, onClick)
@@ -997,8 +1050,8 @@ local function makeMinimapButton()
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:AddLine("ShamanHelper")
-        GameTooltip:AddLine("Klick: Einstellungen", 1, 1, 1)
-        GameTooltip:AddLine("Ziehen: Button verschieben", 1, 1, 1)
+        GameTooltip:AddLine(L["Click: options"], 1, 1, 1)
+        GameTooltip:AddLine(L["Drag: move this button"], 1, 1, 1)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1021,9 +1074,9 @@ local function buildConfig()
     tinsert(UISpecialFrames, "ShamanHelperConfig") -- Esc closes it
     local title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     title:SetPoint("TOP", 0, -5)
-    title:SetText("ShamanHelper – Einstellungen")
+    title:SetText(L["ShamanHelper – Options"])
 
-    for _, h in ipairs({ { "Element", 16 }, { "X", 150 }, { "Y", 270 }, { "Größe", 390 } }) do
+    for _, h in ipairs({ { L["Element"], 16 }, { "X", 150 }, { "Y", 270 }, { L["Scale"], 390 } }) do
         local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         t:SetPoint("TOPLEFT", h[2], -36)
         t:SetText(h[1])
@@ -1065,38 +1118,41 @@ local function buildConfig()
 
     local top = -58 - #ELEMENTS * rowH - 4
     local cdChecks, procChecks
-    cdChecks, top = checkGrid("Cooldowns anzeigen:", COOLDOWNS, top, function(cd, on)
+    cdChecks, top = checkGrid(L["Show cooldowns:"], COOLDOWNS, top, function(cd, on)
         db.cdEnabled[cd.key] = on
         rebuildCooldowns()
     end)
-    procChecks, top = checkGrid("Procs anzeigen (nur solange aktiv):", PROCS, top, function(p, on)
-        if InCombatLockdown() then say("Im Kampf nicht möglich.") return end
+    procChecks, top = checkGrid(L["Show procs (only while active):"], PROCS, top, function(p, on)
+        if InCombatLockdown() then say(L["Not possible in combat."]) return end
         db.procEnabled[p.key] = on
         rebuild(false)
     end)
-    f:SetHeight(-top + 84)
+    f:SetHeight(-top + 100) -- room for the hint (up to three lines) and the buttons
 
     local hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hint:SetPoint("BOTTOMLEFT", 16, 46)
     hint:SetWidth(488)
     hint:SetJustifyH("LEFT")
-    hint:SetText("X/Y = Abstand zur Bildschirmmitte. +/- verschiebt um 5, mit Shift um 1. "
-        .. "Solange dieses Fenster offen ist, kannst du die Elemente auch direkt mit der Maus ziehen.")
-    local resetBtn = makeButton(f, "Alles zurücksetzen", 160, 24, resetAll)
+    hint:SetText(L["X/Y = offset from the screen center. +/- moves by 5, with Shift by 1. Click Move to drag the elements with the mouse, Lock to fix them in place."])
+    local resetBtn = makeButton(f, L["Reset all"], 160, 24, resetAll)
     resetBtn:SetPoint("BOTTOMLEFT", 16, 14)
     local mm = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
     mm:SetSize(24, 24)
     mm:SetPoint("LEFT", resetBtn, "RIGHT", 20, 0)
     local mmText = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     mmText:SetPoint("LEFT", mm, "RIGHT", 2, 0)
-    mmText:SetText("Minimap-Button anzeigen")
+    mmText:SetText(L["Show minimap button"])
     mm:SetScript("OnClick", function(self)
         db.minimap.hide = not self:GetChecked()
         updateMinimapButton()
     end)
+    -- Move/Lock: unlocks the elements for dragging, or locks them again. Closing the window locks them too.
+    local moveBtn = makeButton(f, L["Move"], 120, 24, function() setMoving(not moving, true) end)
+    moveBtn:SetPoint("BOTTOMRIGHT", -16, 14)
 
     f.refresh = function()
         for _, show in ipairs(shows) do show() end
+        moveBtn:SetText(moving and L["Lock"] or L["Move"])
         mm:SetChecked(not db.minimap.hide)
         for key, c in pairs(cdChecks) do c:SetChecked(db.cdEnabled[key] ~= false) end
         for _, p in ipairs(PROCS) do procChecks[p.key]:SetChecked(procEnabled(p)) end
@@ -1112,11 +1168,10 @@ refreshConfig = function()
 end
 
 openConfig = function()
-    if InCombatLockdown() then say("Im Kampf nicht möglich.") return end
+    if InCombatLockdown() then say(L["Not possible in combat."]) return end
     if SettingsPanel and SettingsPanel:IsShown() then pcall(HideUIPanel, SettingsPanel) end
     config = config or buildConfig()
     config:Show()
-    if not moving then setMoving(true, true) end
     config.refresh()
 end
 
@@ -1134,8 +1189,8 @@ local function registerSettings()
         t:SetText("ShamanHelper")
         local d = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         d:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -8)
-        d:SetText("Position und Größe der Elemente stellst du im ShamanHelper-Fenster ein.")
-        local b = makeButton(panel, "Einstellungen öffnen", 200, 26, function() openConfig() end)
+        d:SetText(L["Set the elements' position and scale in the ShamanHelper window."])
+        local b = makeButton(panel, L["Open options"], 200, 26, function() openConfig() end)
         b:SetPoint("TOPLEFT", d, "BOTTOMLEFT", 0, -12)
         local category = Settings.RegisterCanvasLayoutCategory(panel, "ShamanHelper")
         Settings.RegisterAddOnCategory(category)
@@ -1189,7 +1244,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
         log("login, build " .. tostring(readable(function() return (select(4, GetBuildInfo())) end))
             .. ", AuraContainer " .. tostring(api))
         if not api then
-            say("|cffff4040AuraContainer-API nicht gefunden.|r Bitte /sh status an Claude schicken.")
+            say(L["|cffff4040AuraContainer API not found.|r Please report the output of /sh status."])
         end
         inCombat = InCombatLockdown()
         scanUnit("player", "HELPFUL", PLAYER_SCAN)
@@ -1292,9 +1347,8 @@ SlashCmdList.SHAMANHELPER = function(msg)
         resetAll()
     elseif cmd == "debug" then
         db.debug = not db.debug
-        say("Debug " .. (db.debug and "an" or "aus"))
+        say("Debug " .. (db.debug and L["on"] or L["off"]))
     else
-        say("Befehle: /sh (Einstellungen), /sh move (mit Maus verschieben), /sh minimap (Button an/aus), "
-            .. "/sh scan (Buffs + IDs auflisten), /sh status, /sh rebuild, /sh reset, /sh debug")
+        say(L["Commands: /sh (options), /sh move (unlock/lock elements), /sh minimap (button on/off), /sh scan (list auras + IDs), /sh status, /sh rebuild, /sh reset, /sh debug"])
     end
 end

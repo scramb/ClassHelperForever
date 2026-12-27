@@ -1,63 +1,70 @@
-<p align="center"><img src="Media/logo.png" width="160" alt="ShamanHelper-Logo"></p>
+<p align="center"><img src="Media/logo.png" width="160" alt="ShamanHelper logo"></p>
 
 # ShamanHelper
 
-Ein kleines Addon für Verstärker-Schamanen in **WoW Forever**.
+A small addon for shamans in **WoW Forever**, focused on Enhancement, with procs from all three talent trees.
 
-In WoW Forever sind Auren, Cooldowns und Spielerwerte im Kampf für Addons gesperrt („secret values“). ShamanHelper
-zeigt trotzdem alles Wichtige an, indem es Blizzards `AuraContainer` und StatusBars nutzt, die das Spiel selbst
-füllt – Lua vergleicht dabei nichts.
+In WoW Forever, auras, cooldowns and player stats are hidden from addons in combat ("secret values"). ShamanHelper
+still shows everything that matters by using Blizzard's `AuraContainer` and status bars that the game fills itself –
+the addon's Lua never compares those values.
 
-## Anzeigen
+The addon follows your client's language: English by default, German on German clients.
 
-| Element | Was es zeigt |
+## Elements
+
+| Element | What it shows |
 |---|---|
-| **Maelstrom** | Icon mit 5-teiliger Stapelleiste und Restdauer; leuchtet bei 5 Stapeln |
-| **Schild** | Blitzschlag-/Wasser-/Erdschild mit Ladungen; rote Warnung „SCHILD!“, wenn er fehlt |
-| **Freecast** | Freizaubern (Clearcasting durch *Elementarfokus*): leuchtendes Icon mit Restdauer, solange der nächste Schadenszauber kein Mana kostet |
-| **Flammenschock** | Restdauer auf dem Ziel; Warnung „FLAMMENSCHOCK FEHLT“ im Kampf |
-| **Cooldowns** | Sturmschlag und Schocks mit Cooldown-Swipe; außerdem Rage of the Farseer, Lightning Mastery, Nature's Swiftness, Riptide und Mana Tide Totem, sofern du sie kennst |
-| **Procs** | Eine Leiste mit Talent-Buffs aus allen drei Bäumen, jeder nur sichtbar, solange er aktiv ist: Flurry (mit Ladungen), Sturmschlag-Buff, Rage of the Farseer, Lightning Mastery, Elemental Devastation, Nature's Swiftness und Riptide auf dem Ziel. Standardmäßig an sind die Verstärker-Procs, die anderen schaltest du in `/sh` dazu |
-| **Waffenverzauberung** | Hinweis, wenn Haupt- oder Nebenhand nicht (mehr lange) verzaubert ist – wird außerhalb des Kampfs geprüft |
+| **Maelstrom** | Icon with a 5-segment stack bar and the remaining duration; glows at 5 stacks |
+| **Shield** | Lightning/Water/Earth Shield with its charges; a red "SHIELD!" warning when it's missing |
+| **Freecast** | Clearcasting from *Elemental Focus*: a glowing icon with the remaining duration while your next damage spell costs no mana |
+| **Flame Shock** | Remaining duration on your target; "FLAME SHOCK MISSING" warning in combat |
+| **Cooldowns** | Stormstrike and shocks with a cooldown swipe; also Rage of the Farseer, Lightning Mastery, Nature's Swiftness, Riptide and Mana Tide Totem when you know them |
+| **Procs** | A row of talent buffs from all three trees, each shown only while it's active: Flurry (with charges), Stormstrike's buff, Rage of the Farseer, Lightning Mastery, Elemental Devastation, Nature's Swiftness and Riptide on your target. The Enhancement procs are on by default; switch the others on in `/sh` |
+| **Weapon imbue** | A reminder when your main or off hand isn't imbued (or the imbue is about to run out) – checked out of combat |
 
-Unbekannte Spell-IDs lernt das Addon außerhalb des Kampfs automatisch über den Namen dazu.
+Spell IDs the addon doesn't know yet are learned automatically by name, out of combat.
 
 ## Installation
 
-Die neueste `ShamanHelper-vX.Y.Z.zip` von der [Releases-Seite](https://github.com/scramb/ShamanHelper/releases)
-laden, nach `World of Warcraft\_forever_\Interface\AddOns\` entpacken (es entsteht der Ordner `ShamanHelper`) und das
-Spiel neu starten.
+Download the latest `ShamanHelper-vX.Y.Z.zip` from the [releases page](https://github.com/scramb/ShamanHelper/releases),
+unzip it into `World of Warcraft\_forever_\Interface\AddOns\` (this creates the `ShamanHelper` folder) and restart
+the game.
+
+## Options
+
+`/sh` opens the options window: position (X/Y offset from the screen center) and scale of every element, which
+cooldowns and procs to show, and the minimap button. Click **Move** to drag the elements with the mouse and **Lock**
+to fix them in place; closing the window locks them as well.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/sh` | Open the options window |
+| `/sh move` | Unlock or lock the elements for dragging |
+| `/sh minimap` | Minimap button on/off |
+| `/sh scan` | List your buffs and your debuffs on the target, with spell IDs |
+| `/sh status` | Build status of the elements and the known spell IDs |
+| `/sh rebuild` | Rebuild the elements |
+| `/sh reset` | Reset all positions |
+| `/sh debug` | Debug output on/off (log in `ShamanHelperDB.log`) |
 
 ## Releases
 
-Releases baut [release-please](https://github.com/googleapis/release-please) automatisch aus
-[Conventional Commits](https://www.conventionalcommits.org/de/) auf `main`:
+Releases are built automatically by [release-please](https://github.com/googleapis/release-please) from
+[Conventional Commits](https://www.conventionalcommits.org/) on `main`:
 
-- `fix: …` → Patch-Version (0.3.1 → 0.3.2)
-- `feat: …` → Minor-Version (0.3.1 → 0.4.0); vor 1.0.0 zählt auch ein Breaking Change (`feat!: …`) nur als Minor-Version
-- `docs:`, `chore:`, `ci:` … → kein Release
+- `fix: …` → patch version (0.5.0 → 0.5.1)
+- `feat: …` → minor version (0.5.0 → 0.6.0); before 1.0.0 a breaking change (`feat!: …`) also only bumps the minor version
+- `docs:`, `chore:`, `ci:` … → no release
 
-release-please hält dafür einen Release-PR offen, der Version (`ShamanHelper.toc`, `version.txt`) und `CHANGELOG.md`
-nachführt. Wird er gemergt, entsteht das GitHub-Release samt Addon-ZIP.
+release-please keeps a release PR open that bumps the version (`ShamanHelper.toc`, `version.txt`) and updates
+`CHANGELOG.md`. Merging it creates the GitHub release with the addon zip.
 
-## Befehle
+## Notes
 
-| Befehl | Wirkung |
-|---|---|
-| `/sh` | Einstellungen öffnen (Position, Größe, Cooldowns, Minimap-Button); Elemente lassen sich dann mit der Maus ziehen |
-| `/sh move` | Elemente verschiebbar machen |
-| `/sh minimap` | Minimap-Button an/aus |
-| `/sh scan` | Eigene Buffs und Debuffs auf dem Ziel samt Spell-IDs auflisten |
-| `/sh status` | Bau-Status der Elemente und bekannte Spell-IDs |
-| `/sh rebuild` | Elemente neu aufbauen |
-| `/sh reset` | Positionen zurücksetzen |
-| `/sh debug` | Debug-Ausgaben an/aus (Log in `ShamanHelperDB.log`) |
+- WoW Forever ships its own swing timer (`Blizzard_SwingTimer`), so ShamanHelper doesn't add one.
 
-## Hinweise
-
-- Einen Swing-Timer bringt WoW Forever selbst mit (`Blizzard_SwingTimer`), deshalb hat ShamanHelper keinen eigenen.
-- Die Oberfläche ist auf Deutsch.
-
-## Lizenz
+## License
 
 [MIT](LICENSE)
