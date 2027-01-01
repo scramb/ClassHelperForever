@@ -21,6 +21,7 @@ function run(locale, cls, spec) {
   global("TEST_CLASS", () => lua.lua_pushstring(L, to_luastring(cls)));
   global("TEST_SPEC", () => lua.lua_pushinteger(L, spec));
   global("NS", () => lua.lua_newtable(L));
+  load(path.join(__dirname, "atlases.lua"), () => {});
   load(path.join(__dirname, "mock.lua"), () => {});
   for (const f of toc)
     load(path.join(root, f.replace(/\\/g, "/")), () => {

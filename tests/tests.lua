@@ -115,6 +115,7 @@ assert(window():IsShown(), "options closed")
 assert(window().h <= 740, "options window too high: " .. window().h)
 local theme = NS.themes[TEST_CLASS]
 assert(theme and theme.frame and #theme.art == 3 and #theme.icons == 3, "incomplete theme")
+eq(table.concat(WORLD.unknownAtlases, ", "), "", "atlases the game does not know")
 local boxes = {}
 for _, f in ipairs(WORLD.frames) do if f.kind == "CheckButton" then boxes[#boxes + 1] = f end end
 for _, box in ipairs(boxes) do

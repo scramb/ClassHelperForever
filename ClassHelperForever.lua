@@ -1087,7 +1087,7 @@ end
 local function addClassFrame(f, set)
     local function corner(side) return set.prefix .. "-Corner" .. (set.mirror and "" or side) end
     local function edge(mark, side) -- "_" edges tile horizontally, "!" edges vertically
-        return mark .. (mark == "!" and set.sides or set.prefix .. "-" .. set.edge) .. side
+        return mark .. set.prefix .. "-Edge" .. side
     end
     for _, side in ipairs({ "TopLeft", "TopRight", "BottomLeft", "BottomRight" }) do
         if not atlasInfo(corner(side)) then return false end
