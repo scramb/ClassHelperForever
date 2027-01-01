@@ -1,28 +1,46 @@
-# Builds the zip of a release, uploads it to CurseForge and attaches it to the GitHub release. Started by the
-# release-please workflow; can also be started by hand if an upload failed.
+# Runs for every release tag: tests it, uploads the zip to CurseForge and attaches it to the GitHub release.
+# GitHub starts no workflow for tags that a workflow pushes with its own token, so release-please.yml starts this
+# one on the new tag. To repeat a failed upload: gh workflow run publish.yml --ref <tag>
 name: Publish
-run-name: Publish ${{ inputs.tag }}
+run-name: Publish ${{ github.ref_name }}
 
 on:
+  push:
+    tags: ["v*"]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Release tag, e.g. v0.7.0
-        required: true
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches the addon version
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$GITHUB_REF_TYPE" = tag ] || fail "Start this workflow on a release tag, not on $GITHUB_REF_NAME"
+          version=$(sed -n 's/^## Version: *//p' ClassHelperForever.toc | tr -d '\r')
+          [ "$GITHUB_REF_NAME" = "v$version" ] || fail "Tag $GITHUB_REF_NAME doesn't match version $version in the toc"
+
+  test:
+    needs: check
+    uses: ./.github/workflows/test.yml
+
   publish:
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      TAG: ${{ inputs.tag }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.tag }}
           fetch-depth: 0
 
       # The packager skips CurseForge silently when the key or the project ID is missing.
@@ -46,4 +64,7 @@ jobs:
       - name: Upload zip to the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" .release/*.zip --clobber
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --generate-notes
+          gh release upload "$TAG" .release/*.zip --clobber

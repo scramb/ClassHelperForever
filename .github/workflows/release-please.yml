@@ -22,21 +22,16 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  test:
+  # GitHub starts no workflow for a tag pushed with this token, so start the publish workflow on the tag here.
+  publish:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created == 'true' }}
-    uses: ./.github/workflows/test.yml
-
-  # A workflow of its own: in a push run the packager skips commits that already have a tag, and release-please
-  # has just tagged this one.
-  publish:
-    needs: [release-please, test]
     runs-on: ubuntu-latest
     permissions:
       actions: write
     steps:
-      - name: Start the publish workflow
+      - name: Start the publish workflow on the tag
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
-        run: gh workflow run publish.yml -R "$GITHUB_REPOSITORY" -f tag="$TAG"
+        run: gh workflow run publish.yml -R "$GITHUB_REPOSITORY" --ref "$TAG"
