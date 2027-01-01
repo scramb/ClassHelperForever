@@ -1,0 +1,24 @@
+## Interface: 16001
+## Title: Class Helper Forever
+## Notes: Stacks, missing buffs, procs, debuffs and cooldowns for every class and spec in WoW Forever.
+## Notes-deDE: Stapel, fehlende Buffs, Procs, Debuffs und Cooldowns für alle Klassen und Specs in WoW Forever.
+## Author: carsc
+## Category: Combat
+## IconTexture: Interface\AddOns\ClassHelperForever\Media\Logo
+# x-release-please-start-version
+## Version: 0.6.0
+# x-release-please-end
+## SavedVariables: ClassHelperForeverDB
+## OptionalDeps: ShamanHelper
+
+Locale.lua
+Data\Druid.lua
+Data\Hunter.lua
+Data\Mage.lua
+Data\Paladin.lua
+Data\Priest.lua
+Data\Rogue.lua
+Data\Shaman.lua
+Data\Warlock.lua
+Data\Warrior.lua
+ClassHelperForever.lua

@@ -1,0 +1,13 @@
+package-as: ClassHelperForever
+
+ignore:
+  - tests
+  - Media/logo.png
+  - Media/logo.svg
+  - Data/README.md
+  - release-please-config.json
+  - version.txt
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
