@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/scramb/ClassHelperForever/compare/v0.8.0...v0.8.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* show the class frames of mage, priest, shaman and warrior ([#13](https://github.com/scramb/ClassHelperForever/issues/13)) ([6b87dc7](https://github.com/scramb/ClassHelperForever/commit/6b87dc7fb5bab5dde140da7517096295129dd621))
+
 ## [0.8.0](https://github.com/scramb/ClassHelperForever/compare/v0.7.0...v0.8.0) (2027-01-01)
 
 
