@@ -22,27 +22,44 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  package:
+  test:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    uses: ./.github/workflows/test.yml
+
+  # Builds the zip, uploads it to CurseForge and attaches it to the GitHub release. If this fails, "Re-run failed
+  # jobs" repeats it for the same release.
+  package:
+    needs: [release-please, test]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
+          fetch-depth: 0
 
-      - name: Build addon zip
+      # The packager skips CurseForge silently when the key or the project ID is missing.
+      - name: Check release settings
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
         run: |
-          mkdir -p dist/ShamanHelper
-          cp ShamanHelper.toc ShamanHelper.lua LICENSE README.md CHANGELOG.md dist/ShamanHelper/
-          mkdir -p dist/ShamanHelper/Media
-          cp Media/Logo.tga dist/ShamanHelper/Media/
-          cd dist
-          zip -r "ShamanHelper-${{ needs.release-please.outputs.tag_name }}.zip" ShamanHelper
+          fail() { echo "::error::$1"; exit 1; }
+          [ -n "$CF_API_KEY" ] || fail "Secret CF_API_KEY is missing"
+          [[ "$PROJECT_ID" =~ ^[0-9]+$ ]] || fail "Variable CURSEFORGE_PROJECT_ID must be the numeric project ID"
 
-      - name: Upload zip to release
+      - name: Package and upload to CurseForge
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          args: -p ${{ vars.CURSEFORGE_PROJECT_ID }}
+          pandoc: false
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+      - name: Upload zip to the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release upload "${{ needs.release-please.outputs.tag_name }}" \
-            "dist/ShamanHelper-${{ needs.release-please.outputs.tag_name }}.zip" --clobber
+        run: gh release upload "$TAG" .release/*.zip --clobber

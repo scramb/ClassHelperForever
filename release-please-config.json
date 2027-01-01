@@ -4,14 +4,14 @@
   "packages": {
     ".": {
       "release-type": "simple",
-      "package-name": "ShamanHelper",
+      "package-name": "ClassHelperForever",
       "include-component-in-tag": false,
       "bump-minor-pre-major": true,
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
         {
           "type": "generic",
-          "path": "ShamanHelper.toc"
+          "path": "ClassHelperForever.toc"
         }
       ]
     }
