@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/scramb/ClassHelperForever/compare/v0.7.0...v0.8.0) (2027-01-01)
+
+
+### Features
+
+* dress the options window for each class ([#10](https://github.com/scramb/ClassHelperForever/issues/10)) ([3e9aa78](https://github.com/scramb/ClassHelperForever/commit/3e9aa781519c94b969a4cff465f6b8f828e118d0))
+
 ## [0.7.0](https://github.com/scramb/ClassHelperForever/compare/v0.6.0...v0.7.0) (2027-01-01)
 
 
