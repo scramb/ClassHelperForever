@@ -75,6 +75,15 @@ UIParent, Minimap, GameTooltip = new(), new(), new()
 UISpecialFrames, SlashCmdList = {}, {}
 Enum = { StatusBarTimerDirection = { RemainingTime = 1 }, LuaCurveType = { Step = 1 } }
 
+RAID_CLASS_COLORS = setmetatable({}, { __index = function() return { r = 0, g = 0.44, b = 0.87 } end })
+function CreateColor(r, g, b, a) return { r = r, g = g, b = b, a = a } end
+SOUNDKIT = {}
+-- TEST_SPEC 3 plays a client without the art: the window must still open.
+C_Texture = { GetAtlasInfo = function()
+    if TEST_SPEC == 3 then return nil end
+    return { file = 1, width = 1612, height = 774, leftTexCoord = 0, rightTexCoord = 0.79, topTexCoord = 0, bottomTexCoord = 0.38 }
+end }
+
 C_Timer = {
     After = function(_, fn) WORLD.timers[#WORLD.timers + 1] = fn end,
     NewTicker = function(_, fn) WORLD.tickers[#WORLD.tickers + 1] = fn end,

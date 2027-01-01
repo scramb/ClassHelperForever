@@ -53,9 +53,14 @@ choices and switches ShamanHelper off. After that you can delete it.
 
 ## Options
 
-`/ch` opens the options window: the spec (automatic or fixed), position (X/Y offset from the screen center) and scale
-of every element, which elements, cooldowns, debuffs and procs to show, and the minimap button. Click **Move** to drag
-the elements with the mouse and **Lock** to fix them in place; closing the window locks them as well.
+`/ch` opens the options window. It's dressed for your class: the talent artwork of your spec, your class's crest and
+colors, and an ornate frame of its own for every class.
+
+- **Spec:** follow your talents automatically, or pick a fixed spec.
+- **Elements:** switch each one on or off and set its position (X/Y offset from the screen center) and scale.
+- **Cooldowns, debuffs and procs:** click a spell icon to show or hide it; the tooltip tells you what it does.
+- **Move** unlocks the elements so you can drag them with the mouse, **Lock** fixes them in place. Closing the window
+  locks them as well.
 
 Positions are saved per class, everything else you switch on or off per spec.
 

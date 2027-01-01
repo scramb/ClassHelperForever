@@ -108,5 +108,5 @@ ns.classes.ROGUE = {
         { key = "distract", name = "Distract", specs = {},
             spells = { { 1725 } } },
     },
-    imbue = { minLevel = 20, main = "Poison main hand!", off = "Poison off hand!", both = "Poison both weapons!" },
+    imbue = { label = "Poisons", minLevel = 20, main = "Poison main hand!", off = "Poison off hand!", both = "Poison both weapons!" },
 }

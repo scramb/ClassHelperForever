@@ -700,7 +700,7 @@ local ELEMENTS = {
     { key = "buff", label = entryLabel("buff"), w = 44, h = 50, build = buildBuff, available = hasEntry("buff") },
     { key = "free", label = entryLabel("free"), w = 44, h = 52, build = buildFree, available = hasEntry("free") },
     { key = "dots", label = text("Debuffs"), w = 200, h = 18, build = buildDots, available = function() return #cls.dots > 0 end },
-    { key = "imbue", label = text("Weapon imbue"), w = 200, h = 20, build = buildImbue, available = function() return cls.imbue ~= nil end },
+    { key = "imbue", label = function() return L[cls.imbue.label or "Weapon imbue"] end, w = 200, h = 20, build = buildImbue, available = function() return cls.imbue ~= nil end },
     { key = "procs", label = text("Procs"), w = 116, h = 42, build = buildProcs, available = always },
 }
 
@@ -1008,17 +1008,182 @@ local function makeButton(parent, text, w, h, onClick)
     return b
 end
 
+-- The options window: the talent background of the class and spec, with the character on its right, and the controls
+-- on the darkened left side. One window per spec, since each spec has its own elements and art.
+local WIN_W, COL_W = 880, 548 -- the window, and the part of it with the controls
+local INSET = 30 -- clears the ornate frame
+local ROW_H = 28
+local TOGGLE, TOGGLE_GAP, TOGGLES_PER_ROW = 32, 6, 14
+
+local function sound(key)
+    if SOUNDKIT and SOUNDKIT[key] then pcall(PlaySound, SOUNDKIT[key]) end
+end
+
+local classColor
+local function getClassColor()
+    if not classColor then
+        local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[select(2, UnitClass("player"))]
+        classColor = c and { c.r, c.g, c.b } or { 0, 0.44, 0.87 }
+    end
+    return classColor[1], classColor[2], classColor[3]
+end
+
+-- Dark classes (shaman blue) need a lighter tone for text.
+local function getTextColor()
+    local r, g, b = getClassColor()
+    return r + (1 - r) * 0.35, g + (1 - g) * 0.35, b + (1 - b) * 0.35
+end
+
+-- A one-color texture that fades from alpha a1 to a2. Without gradient support it gets the mean alpha.
+local function fade(parent, layer, sub, orientation, r, g, b, a1, a2)
+    local t = parent:CreateTexture(nil, layer, nil, sub)
+    t:SetTexture(WHITE)
+    local ok = pcall(function()
+        t:SetGradient(orientation, CreateColor(r, g, b, a1), CreateColor(r, g, b, a2))
+    end)
+    if not ok then t:SetColorTexture(r, g, b, (a1 + a2) / 2) end
+    return t
+end
+
+local function atlasInfo(name)
+    return C_Texture and name and readable(C_Texture.GetAtlasInfo, name)
+end
+
+-- Fills a texture of w x h with the spec's background, cut to shape: the character is at the top right, so the left
+-- and the bottom are cut off. Without the art: a dark tone of the class color.
+local function setArt(tex, name, w, h)
+    local info = atlasInfo(name)
+    local file = info and (info.file or info.filename)
+    if not file then
+        local r, g, b = getClassColor()
+        tex:SetColorTexture(r * 0.2, g * 0.2, b * 0.2, 1)
+        return
+    end
+    local l, r, t, b = info.leftTexCoord, info.rightTexCoord, info.topTexCoord, info.bottomTexCoord
+    local edge = 0.012 -- the art fades to black at its border
+    l, r = l + (r - l) * edge, r - (r - l) * edge
+    t, b = t + (b - t) * edge, b - (b - t) * edge
+    local cut = (w / h) / (info.width / info.height)
+    if cut < 1 then l = r - (r - l) * cut else b = t + (b - t) / cut end
+    tex:SetTexture(file)
+    tex:SetTexCoord(l, r, t, b)
+end
+
+-- A thin frame around a region. Returns a function that colors it.
+local function addBorder(parent, size, layer)
+    local sides = {}
+    for i = 1, 4 do sides[i] = parent:CreateTexture(nil, layer or "BORDER") end
+    sides[1]:SetPoint("TOPLEFT") sides[1]:SetPoint("TOPRIGHT") sides[1]:SetHeight(size)
+    sides[2]:SetPoint("BOTTOMLEFT") sides[2]:SetPoint("BOTTOMRIGHT") sides[2]:SetHeight(size)
+    sides[3]:SetPoint("TOPLEFT") sides[3]:SetPoint("BOTTOMLEFT") sides[3]:SetWidth(size)
+    sides[4]:SetPoint("TOPRIGHT") sides[4]:SetPoint("BOTTOMRIGHT") sides[4]:SetWidth(size)
+    return function(r, g, b, a)
+        for _, s in ipairs(sides) do s:SetColorTexture(r, g, b, a or 1) end
+    end
+end
+
+-- The class's ornate frame around the window, drawn below the controls. Most of it sits outside the window's edge.
+-- Returns false when the client doesn't have the art.
+local function addClassFrame(f, set)
+    local function corner(side) return set.prefix .. "-Corner" .. (set.mirror and "" or side) end
+    local function edge(mark, side) -- "_" edges tile horizontally, "!" edges vertically
+        return mark .. (mark == "!" and set.sides or set.prefix .. "-" .. set.edge) .. side
+    end
+    for _, side in ipairs({ "TopLeft", "TopRight", "BottomLeft", "BottomRight" }) do
+        if not atlasInfo(corner(side)) then return false end
+    end
+    for _, name in ipairs({ edge("_", "Top"), edge("_", "Bottom"), edge("!", "Left"), edge("!", "Right") }) do
+        if not atlasInfo(name) then return false end
+    end
+    local r, g, b = getClassColor()
+    local tint = set.tint or 0
+    local function piece(name, flipX, flipY)
+        local t = f:CreateTexture(nil, "BORDER")
+        t:SetAtlas(name)
+        if flipX or flipY then
+            local i = atlasInfo(name)
+            local left, right, top, bottom = i.leftTexCoord, i.rightTexCoord, i.topTexCoord, i.bottomTexCoord
+            if flipX then left, right = right, left end
+            if flipY then top, bottom = bottom, top end
+            t:SetTexCoord(left, right, top, bottom)
+        end
+        t:SetVertexColor(1 - tint * (1 - r), 1 - tint * (1 - g), 1 - tint * (1 - b))
+        return t
+    end
+    local out, size = 14, set.size
+    local tl = piece(corner("TopLeft"))
+    local tr = piece(corner("TopRight"), set.mirror)
+    local bl = piece(corner("BottomLeft"), false, set.mirror)
+    local br = piece(corner("BottomRight"), set.mirror, set.mirror)
+    for _, c in ipairs({ tl, tr, bl, br }) do c:SetSize(size, size) end
+    tl:SetPoint("TOPLEFT", -out, out)
+    tr:SetPoint("TOPRIGHT", out, out)
+    bl:SetPoint("BOTTOMLEFT", -out, -out)
+    br:SetPoint("BOTTOMRIGHT", out, -out)
+    local top, bottom = piece(edge("_", "Top")), piece(edge("_", "Bottom"))
+    local left, right = piece(edge("!", "Left")), piece(edge("!", "Right"))
+    local thick = size == 64 and 64 or 30
+    for _, e in ipairs({ top, bottom }) do e:SetHorizTile(true) e:SetHeight(thick) end
+    for _, e in ipairs({ left, right }) do e:SetVertTile(true) e:SetWidth(thick) end
+    top:SetPoint("TOPLEFT", tl, "TOPRIGHT")
+    top:SetPoint("TOPRIGHT", tr, "TOPLEFT")
+    bottom:SetPoint("BOTTOMLEFT", bl, "BOTTOMRIGHT")
+    bottom:SetPoint("BOTTOMRIGHT", br, "BOTTOMLEFT")
+    left:SetPoint("TOPLEFT", tl, "BOTTOMLEFT")
+    left:SetPoint("BOTTOMLEFT", bl, "TOPLEFT")
+    right:SetPoint("TOPRIGHT", tr, "BOTTOMRIGHT")
+    right:SetPoint("BOTTOMRIGHT", br, "TOPRIGHT")
+    return true
+end
+
+-- A flat dark button that lights up in the class color. setActive(on) keeps it lit.
+local function flatButton(parent, label, w, h, onClick, icon)
+    local r, g, b = getClassColor()
+    local btn = CreateFrame("Button", nil, parent)
+    btn:SetSize(w, h)
+    local bg = btn:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0, 0, 0, 0.55)
+    local color = addBorder(btn, 1)
+    local hover = btn:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints()
+    hover:SetColorTexture(r, g, b, 0.25)
+    local txt = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    if icon then
+        local ic = iconTexture(btn, "ARTWORK", icon, h - 6)
+        ic:SetPoint("LEFT", 3, 0)
+        txt:SetPoint("LEFT", ic, "RIGHT", 4, 0)
+        txt:SetWidth(w - h - 4)
+        txt:SetWordWrap(false)
+    else
+        txt:SetPoint("CENTER")
+    end
+    txt:SetText(label)
+    btn.text = txt
+    btn.setActive = function(on)
+        bg:SetColorTexture(on and r * 0.45 or 0, on and g * 0.45 or 0, on and b * 0.45 or 0, on and 0.85 or 0.55)
+        color(r, g, b, on and 1 or 0.35)
+    end
+    btn.setActive(false)
+    btn:SetScript("OnClick", onClick)
+    return btn
+end
+
 -- [-] [value] [+]; with Shift the buttons take the fine step. Returns a function that shows the current value.
 local function numberControl(parent, x, y, step, fine, fmt, get, set)
-    local minus = makeButton(parent, "-", 22, 22, function() set(get() - (IsShiftKeyDown() and fine or step)) end)
+    local minus = flatButton(parent, "-", 20, 20, function() set(get() - (IsShiftKeyDown() and fine or step)) end)
     minus:SetPoint("TOPLEFT", x, y)
-    local box = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
-    box:SetSize(48, 20)
-    box:SetPoint("LEFT", minus, "RIGHT", 8, 0)
+    local box = CreateFrame("EditBox", nil, parent)
+    box:SetSize(46, 20)
+    box:SetPoint("LEFT", minus, "RIGHT", 2, 0)
+    box:SetFontObject("GameFontHighlightSmall")
     box:SetAutoFocus(false)
     box:SetJustifyH("CENTER")
-    local plus = makeButton(parent, "+", 22, 22, function() set(get() + (IsShiftKeyDown() and fine or step)) end)
-    plus:SetPoint("LEFT", box, "RIGHT", 4, 0)
+    local bg = box:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0, 0, 0, 0.55)
+    local plus = flatButton(parent, "+", 20, 20, function() set(get() + (IsShiftKeyDown() and fine or step)) end)
+    plus:SetPoint("LEFT", box, "RIGHT", 2, 0)
     local function show() box:SetText(string.format(fmt, get())) end
     box:SetScript("OnEnterPressed", function(self)
         local v = tonumber((self:GetText():gsub(",", ".")))
@@ -1032,6 +1197,37 @@ local function numberControl(parent, x, y, step, fine, fmt, get, set)
     end)
     box:SetScript("OnEditFocusLost", show)
     return show
+end
+
+-- A spell icon as a switch: in color with a class-colored border when on, gray when off. Its tooltip is the spell's.
+local function spellToggle(parent, icon, name, spellID, known, onClick)
+    local c = CreateFrame("CheckButton", nil, parent)
+    c:SetSize(TOGGLE, TOGGLE)
+    local tex = iconTexture(c, "ARTWORK", icon, TOGGLE - 4)
+    tex:SetPoint("CENTER")
+    local color = addBorder(c, 2)
+    local hover = c:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints()
+    hover:SetColorTexture(1, 1, 1, 0.2)
+    c:SetScript("OnClick", onClick)
+    c:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if not (spellID and pcall(GameTooltip.SetSpellByID, GameTooltip, spellID)) then
+            GameTooltip:AddLine(name, 1, 1, 1)
+        end
+        if not known() then GameTooltip:AddLine(L["You haven't learned this yet."], 1, 0.4, 0.4) end
+        GameTooltip:AddLine(self:GetChecked() and L["Shown. Click to hide."] or L["Hidden. Click to show."], 0.4, 1, 0.4)
+        GameTooltip:Show()
+    end)
+    c:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    local r, g, b = getClassColor()
+    c.show = function(on)
+        c:SetChecked(on)
+        tex:SetDesaturated(not on)
+        tex:SetAlpha(on and 1 or 0.45)
+        if on then color(r, g, b, 1) else color(0.25, 0.25, 0.25, 0.8) end
+    end
+    return c
 end
 
 local function updateMinimapButton()
@@ -1091,10 +1287,12 @@ local function makeMinimapButton()
 end
 
 local function buildConfig()
+    local theme = ns.themes[select(2, UnitClass("player"))]
+    local r, g, b = getClassColor()
+    local tr, tg, tb = getTextColor()
     local frameName = "ClassHelperForeverConfig" .. spec
-    local f = CreateFrame("Frame", frameName, UIParent, "BasicFrameTemplateWithInset")
-    local rowH = 32
-    f:SetWidth(540) -- height set after the check boxes are laid out
+    local f = CreateFrame("Frame", frameName, UIParent)
+    f:SetWidth(WIN_W) -- height set at the end
     f:SetPoint("TOP", UIParent, "TOP", 0, -40)
     f:Hide()
     f:SetFrameStrata("DIALOG")
@@ -1105,34 +1303,84 @@ local function buildConfig()
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     tinsert(UISpecialFrames, frameName) -- Escape closes it
-    local title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    title:SetPoint("TOP", 0, -5)
-    title:SetText(L["Class Helper – Options"])
 
-    -- Auto follows your talents; a click picks a fixed spec instead.
-    local specBtn = makeButton(f, "", 260, 22, function()
-        if InCombatLockdown() then say(L["Not possible in combat."]) return end
-        local nextSpec = (cdb.spec or 0) + 1
-        cdb.spec = nextSpec <= #cls.specs and nextSpec or nil
-        refreshLayout()
-        refreshConfig()
-    end)
-    specBtn:SetPoint("TOP", 0, -30)
-
-    for _, h in ipairs({ { L["Element"], 16 }, { "X", 170 }, { "Y", 290 }, { L["Scale"], 410 } }) do
-        local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        t:SetPoint("TOPLEFT", h[2], -62)
-        t:SetText(h[1])
+    local function label(font, x, y, s, width)
+        local t = f:CreateFontString(nil, "OVERLAY", font)
+        t:SetPoint("TOPLEFT", x, y)
+        if width then
+            t:SetWidth(width)
+            t:SetJustifyH("LEFT")
+            t:SetWordWrap(false)
+        end
+        t:SetText(s)
+        return t
     end
-    local shows, elementChecks, rows = {}, {}, 0
+    local function heading(x, y, s)
+        local t = label("GameFontNormal", x, y, s)
+        t:SetTextColor(tr, tg, tb)
+        return t
+    end
+
+    -- Header: crest, class and motto.
+    local crest = CreateFrame("Frame", nil, f)
+    crest:SetSize(56, 56)
+    crest:SetPoint("TOPLEFT", INSET, -24)
+    local glow = crest:CreateTexture(nil, "BACKGROUND")
+    glow:SetTexture(GLOW)
+    glow:SetBlendMode("ADD")
+    glow:SetVertexColor(r, g, b)
+    glow:SetSize(108, 108)
+    glow:SetPoint("CENTER")
+    local emblem = crest:CreateTexture(nil, "ARTWORK")
+    emblem:SetAllPoints()
+    local class = select(2, UnitClass("player"))
+    if atlasInfo("classicon-" .. class:lower()) then
+        emblem:SetAtlas("classicon-" .. class:lower())
+    else
+        emblem:SetTexture("Interface\\Icons\\" .. theme.icons[spec])
+    end
+    label("GameFontNormalHuge", INSET + 70, -28, (UnitClass("player"))):SetTextColor(tr, tg, tb)
+    label("GameFontHighlight", INSET + 70, -56, L[theme.motto]):SetAlpha(0.8)
+    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", -14, -14)
+    close:SetScript("OnClick", function() f:Hide() end)
+
+    -- Specs: follow the talents, or a fixed one.
+    local function chooseSpec(n)
+        return function()
+            if InCombatLockdown() then say(L["Not possible in combat."]) return end
+            sound("IG_CHARACTER_INFO_TAB")
+            cdb.spec = n
+            refreshLayout()
+            refreshConfig()
+        end
+    end
+    local tabW = (COL_W - 3 * 6) / 4
+    local auto = flatButton(f, L["Automatic"], tabW, 28, chooseSpec(nil))
+    auto:SetPoint("TOPLEFT", INSET, -92)
+    local tabs = {}
+    for i, name in ipairs(cls.specs) do
+        tabs[i] = flatButton(f, L[name], tabW, 28, chooseSpec(i), "Interface\\Icons\\" .. theme.icons[i])
+        tabs[i]:SetPoint("TOPLEFT", INSET + i * (tabW + 6), -92)
+    end
+    local line = fade(f, "ARTWORK", 0, "HORIZONTAL", r, g, b, 0.9, 0)
+    line:SetPoint("TOPLEFT", INSET, -128)
+    line:SetSize(WIN_W - 2 * INSET, 2)
+
+    -- Elements: on/off, position and scale.
+    local COL_X, COL_Y, COL_S = INSET + 212, INSET + 328, INSET + 444
+    heading(INSET, -138, L["Element"])
+    heading(COL_X, -138, "X")
+    heading(COL_Y, -138, "Y")
+    heading(COL_S, -138, L["Scale"])
+    local shows, elementChecks = {}, {}
+    local y = -156
     for _, def in ipairs(ELEMENTS) do
         if def.available() then
             local key = def.key
-            local y = -84 - rows * rowH
-            rows = rows + 1
             local c = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
             c:SetSize(24, 24)
-            c:SetPoint("TOPLEFT", 12, y + 1)
+            c:SetPoint("TOPLEFT", INSET - 4, y + 2)
             c:SetScript("OnClick", function(self)
                 if InCombatLockdown() then
                     say(L["Not possible in combat."])
@@ -1143,42 +1391,27 @@ local function buildConfig()
                 refreshConfig()
             end)
             elementChecks[key] = c
-            local label = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-            label:SetPoint("TOPLEFT", 40, y - 4)
-            label:SetWidth(126)
-            label:SetJustifyH("LEFT")
-            label:SetWordWrap(false)
-            label:SetText(def.label())
-            shows[#shows + 1] = numberControl(f, 170, y, 5, 1, "%d",
+            label("GameFontHighlight", INSET + 24, y - 4, def.label(), 180)
+            shows[#shows + 1] = numberControl(f, COL_X, y, 5, 1, "%d",
                 function() return (posOf(key)) end, function(v) setPos(key, v, nil, nil) end)
-            shows[#shows + 1] = numberControl(f, 290, y, 5, 1, "%d",
+            shows[#shows + 1] = numberControl(f, COL_Y, y, 5, 1, "%d",
                 function() return (select(2, posOf(key))) end, function(v) setPos(key, nil, v, nil) end)
-            shows[#shows + 1] = numberControl(f, 410, y, 0.1, 0.05, "%.2f",
+            shows[#shows + 1] = numberControl(f, COL_S, y, 0.1, 0.05, "%.2f",
                 function() return (select(3, posOf(key))) end, function(v) setPos(key, nil, nil, v) end)
+            y = y - ROW_H
         end
     end
 
-    -- Check boxes, four to a row, below the element rows. Returns the next free y.
-    local checks = {} -- { box, kind, entry }
-    local function checkGrid(titleText, kind, labelOf, top)
+    -- Spell icons to switch on and off.
+    local toggles = {} -- { button, kind, entry }
+    local function toggleGrid(titleText, kind, describe)
         local items = cls[kind]
-        if #items == 0 then return top end
-        local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        t:SetPoint("TOPLEFT", 16, top)
-        t:SetText(titleText)
+        if #items == 0 then return end
+        heading(INSET, y - 6, titleText)
+        y = y - 24
         for i, item in ipairs(items) do
-            local col, row = (i - 1) % 4, math.floor((i - 1) / 4)
-            local name = labelOf(item)
-            local c = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-            c:SetSize(22, 22)
-            c:SetPoint("TOPLEFT", 12 + col * 130, top - 16 - row * 22)
-            local label = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            label:SetPoint("LEFT", c, "RIGHT", 2, 0)
-            label:SetWidth(104)
-            label:SetJustifyH("LEFT")
-            label:SetWordWrap(false)
-            label:SetText(name)
-            c:SetScript("OnClick", function(self)
+            local icon, name, spellID, known = describe(item)
+            local c = spellToggle(f, icon, name, spellID, known, function(self)
                 if InCombatLockdown() then
                     say(L["Not possible in combat."])
                 else
@@ -1187,35 +1420,38 @@ local function buildConfig()
                 end
                 refreshConfig()
             end)
-            -- Long names are cut off: the tooltip has the whole one.
-            c:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:AddLine(name, 1, 1, 1)
-                GameTooltip:Show()
-            end)
-            c:SetScript("OnLeave", function() GameTooltip:Hide() end)
-            checks[#checks + 1] = { c, kind, item }
+            local col, row = (i - 1) % TOGGLES_PER_ROW, math.floor((i - 1) / TOGGLES_PER_ROW)
+            c:SetPoint("TOPLEFT", INSET + col * (TOGGLE + TOGGLE_GAP), y - row * (TOGGLE + TOGGLE_GAP))
+            toggles[#toggles + 1] = { c, kind, item }
         end
-        return top - 16 - math.ceil(#items / 4) * 22 - 8
+        y = y - math.ceil(#items / TOGGLES_PER_ROW) * (TOGGLE + TOGGLE_GAP)
     end
+    local function describeAura(entry)
+        local g = cls.groups[entry.key]
+        return iconFor(entry.key), groupLabel(entry.key), g.ids[1], function() return true end
+    end
+    toggleGrid(L["Cooldowns"], "cooldowns", function(cd)
+        local id = resolveSpell(cd) or cd.spells[1][1]
+        return C_Spell and readable(C_Spell.GetSpellTexture, id) or QUESTION, cooldownLabel(cd), id,
+            function() return resolveSpell(cd) ~= nil end
+    end)
+    toggleGrid(L["Debuffs on the target"], "dots", describeAura)
+    toggleGrid(L["Procs (only while active)"], "procs", describeAura)
 
-    local function keyLabel(entry) return groupLabel(entry.key) end
-    local top = -84 - rows * rowH - 4
-    top = checkGrid(L["Show cooldowns:"], "cooldowns", cooldownLabel, top)
-    top = checkGrid(L["Show debuffs on the target:"], "dots", keyLabel, top)
-    top = checkGrid(L["Show procs (only while active):"], "procs", keyLabel, top)
-    f:SetHeight(-top + 90) -- room for the hint (up to three lines) and the buttons
-
-    local hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hint:SetPoint("BOTTOMLEFT", 16, 46)
-    hint:SetWidth(508)
+    -- Footer.
+    local hint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    hint:SetPoint("TOPLEFT", INSET, y - 8)
+    hint:SetWidth(COL_W)
     hint:SetJustifyH("LEFT")
+    hint:SetAlpha(0.65)
     hint:SetText(L["X/Y = offset from the screen center. +/- moves by 5, with Shift by 1. Click Move to drag the elements with the mouse, Lock to fix them in place."])
-    local resetBtn = makeButton(f, L["Reset all"], 160, 24, resetAll)
-    resetBtn:SetPoint("BOTTOMLEFT", 16, 14)
+    local height = -y + 8 + 32 + 62
+    f:SetHeight(height)
+    local resetBtn = flatButton(f, L["Reset all"], 150, 26, resetAll)
+    resetBtn:SetPoint("BOTTOMLEFT", INSET, 26)
     local mm = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
     mm:SetSize(24, 24)
-    mm:SetPoint("LEFT", resetBtn, "RIGHT", 20, 0)
+    mm:SetPoint("LEFT", resetBtn, "RIGHT", 16, 0)
     local mmText = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     mmText:SetPoint("LEFT", mm, "RIGHT", 2, 0)
     mmText:SetText(L["Show minimap button"])
@@ -1224,18 +1460,56 @@ local function buildConfig()
         updateMinimapButton()
     end)
     -- Move/Lock: unlocks the elements for dragging, or locks them again. Closing the window locks them too.
-    local moveBtn = makeButton(f, L["Move"], 120, 24, function() setMoving(not moving, true) end)
-    moveBtn:SetPoint("BOTTOMRIGHT", -16, 14)
+    local moveBtn = flatButton(f, L["Move"], 150, 26, function() setMoving(not moving, true) end)
+    moveBtn:SetPoint("BOTTOMRIGHT", -INSET, 26)
+
+    -- Backdrop: the art, darkened under the controls and toward the bottom.
+    local art = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+    art:SetAllPoints()
+    setArt(art, "talents-background-" .. theme.art[spec], WIN_W, height)
+    local shade = f:CreateTexture(nil, "BACKGROUND", nil, -7)
+    shade:SetPoint("TOPLEFT")
+    shade:SetPoint("BOTTOMLEFT")
+    shade:SetWidth(400)
+    shade:SetColorTexture(0.02, 0.02, 0.03, 0.72)
+    local side = fade(f, "BACKGROUND", -7, "HORIZONTAL", 0.02, 0.02, 0.03, 0.72, 0)
+    side:SetPoint("TOPLEFT", 400, 0)
+    side:SetPoint("BOTTOMLEFT", 400, 0)
+    side:SetWidth(300)
+    local floor = fade(f, "BACKGROUND", -6, "VERTICAL", 0.02, 0.02, 0.03, 0.85, 0)
+    floor:SetPoint("BOTTOMLEFT")
+    floor:SetPoint("BOTTOMRIGHT")
+    floor:SetHeight(120)
+    if not addClassFrame(f, theme.frame) then addBorder(f, 2)(r * 0.8, g * 0.8, b * 0.8, 1) end
+
+    -- The art and the crest's glow fade in when the window opens.
+    local function fadeIn(region, duration)
+        local ag = region:CreateAnimationGroup()
+        local a = ag:CreateAnimation("Alpha")
+        a:SetFromAlpha(0)
+        a:SetToAlpha(1)
+        a:SetDuration(duration)
+        return ag
+    end
+    local artIn, glowIn = fadeIn(art, 0.5), fadeIn(glow, 1.2)
+    f:SetScript("OnShow", function()
+        sound("IG_SPELLBOOK_OPEN")
+        artIn:Play()
+        glowIn:Play()
+    end)
 
     f.refresh = function()
         for _, show in ipairs(shows) do show() end
-        specBtn:SetText(string.format(cdb.spec and L["Spec: %s"] or L["Spec: automatic (%s)"], L[cls.specs[spec]]))
-        moveBtn:SetText(moving and L["Lock"] or L["Move"])
+        auto.setActive(cdb.spec == nil)
+        for i, tab in ipairs(tabs) do tab.setActive(i == spec) end
+        moveBtn.text:SetText(moving and L["Lock"] or L["Move"])
+        moveBtn.setActive(moving)
         mm:SetChecked(not db.minimap.hide)
         for key, c in pairs(elementChecks) do c:SetChecked(sdb.elements[key] ~= false) end
-        for _, c in ipairs(checks) do c[1]:SetChecked(enabled(c[2], c[3])) end
+        for _, t in ipairs(toggles) do t[1].show(enabled(t[2], t[3])) end
     end
     f:SetScript("OnHide", function()
+        sound("IG_SPELLBOOK_CLOSE")
         if moving and not InCombatLockdown() then setMoving(false, true) end
     end)
     return f
