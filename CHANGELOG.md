@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/scramb/ClassHelperForever/compare/v0.6.0...v0.7.0) (2027-01-01)
+
+
+### Features
+
+* support every class and spec as Class Helper Forever ([#7](https://github.com/scramb/ClassHelperForever/issues/7)) ([0e9b180](https://github.com/scramb/ClassHelperForever/commit/0e9b18018b965d61ea01f90926282acf8dee7b70))
+
 ## [0.6.0](https://github.com/scramb/ShamanHelper/compare/v0.5.0...v0.6.0) (2026-12-27)
 
 
