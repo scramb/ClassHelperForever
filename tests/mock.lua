@@ -6,7 +6,7 @@ date = os.date
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 function GetLocale() return TEST_LOCALE end
 
-WORLD = { chat = {}, timers = {}, tickers = {}, frames = {}, slots = {}, auras = {}, known = true, spent = {},
+WORLD = { unknownAtlases = {}, chat = {}, timers = {}, tickers = {}, frames = {}, slots = {}, auras = {}, known = true, spent = {},
     combat = false, mounted = false, dead = false, target = nil, disabled = {} }
 print_real = print
 function print(msg) WORLD.chat[#WORLD.chat + 1] = msg end
@@ -79,8 +79,12 @@ RAID_CLASS_COLORS = setmetatable({}, { __index = function() return { r = 0, g = 
 function CreateColor(r, g, b, a) return { r = r, g = g, b = b, a = a } end
 SOUNDKIT = {}
 -- TEST_SPEC 3 plays a client without the art: the window must still open.
-C_Texture = { GetAtlasInfo = function()
+C_Texture = { GetAtlasInfo = function(name)
     if TEST_SPEC == 3 then return nil end
+    if not ATLASES[name:lower()] then
+        WORLD.unknownAtlases[#WORLD.unknownAtlases + 1] = name
+        return nil
+    end
     return { file = 1, width = 1612, height = 774, leftTexCoord = 0, rightTexCoord = 0.79, topTexCoord = 0, bottomTexCoord = 0.38 }
 end }
 
