@@ -6,7 +6,7 @@
 ## Category: Combat
 ## IconTexture: Interface\AddOns\ClassHelperForever\Media\Logo
 # x-release-please-start-version
-## Version: 0.8.0
+## Version: 0.8.1
 # x-release-please-end
 ## SavedVariables: ClassHelperForeverDB
 ## OptionalDeps: ShamanHelper
