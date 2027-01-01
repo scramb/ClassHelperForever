@@ -87,7 +87,8 @@ The offline tests load the addon for every class, spec and language: `cd tests &
 
 Releases are built by [release-please](https://github.com/googleapis/release-please) from
 [Conventional Commits](https://www.conventionalcommits.org/) on `main`: `fix:` bumps the patch version, `feat:` the
-minor version. Merging its release PR creates the GitHub release and uploads the addon to CurseForge. That needs the
+minor version. Merging its release PR creates the GitHub release and its tag. Every `v*` tag is
+tested and uploaded to CurseForge, as long as it matches the version in the `.toc`. That needs the
 secret `CF_API_KEY` and the variable `CURSEFORGE_PROJECT_ID`.
 
 ## Credits
