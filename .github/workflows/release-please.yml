@@ -27,39 +27,16 @@ jobs:
     if: ${{ needs.release-please.outputs.release_created == 'true' }}
     uses: ./.github/workflows/test.yml
 
-  # Builds the zip, uploads it to CurseForge and attaches it to the GitHub release. If this fails, "Re-run failed
-  # jobs" repeats it for the same release.
-  package:
+  # A workflow of its own: in a push run the packager skips commits that already have a tag, and release-please
+  # has just tagged this one.
+  publish:
     needs: [release-please, test]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      TAG: ${{ needs.release-please.outputs.tag_name }}
+    permissions:
+      actions: write
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.release-please.outputs.tag_name }}
-          fetch-depth: 0
-
-      # The packager skips CurseForge silently when the key or the project ID is missing.
-      - name: Check release settings
-        env:
-          CF_API_KEY: ${{ secrets.CF_API_KEY }}
-          PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
-        run: |
-          fail() { echo "::error::$1"; exit 1; }
-          [ -n "$CF_API_KEY" ] || fail "Secret CF_API_KEY is missing"
-          [[ "$PROJECT_ID" =~ ^[0-9]+$ ]] || fail "Variable CURSEFORGE_PROJECT_ID must be the numeric project ID"
-
-      - name: Package and upload to CurseForge
-        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
-        with:
-          args: -p ${{ vars.CURSEFORGE_PROJECT_ID }}
-          pandoc: false
-        env:
-          CF_API_KEY: ${{ secrets.CF_API_KEY }}
-
-      - name: Upload zip to the GitHub release
+      - name: Start the publish workflow
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" .release/*.zip --clobber
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: gh workflow run publish.yml -R "$GITHUB_REPOSITORY" -f tag="$TAG"

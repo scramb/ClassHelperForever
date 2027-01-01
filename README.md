@@ -12,6 +12,9 @@ Lua never compares those values.
 The addon follows your talents: the tree with the most points decides what is shown. It also follows your client's
 language: English by default, German on German clients.
 
+This is the first release for all classes, and most of them have only been tested offline so far. Please report what is
+missing or wrong.
+
 ## Elements
 
 | Element | What it shows |
