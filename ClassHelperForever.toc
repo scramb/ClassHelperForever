@@ -12,6 +12,7 @@
 ## OptionalDeps: ShamanHelper
 
 Locale.lua
+Theme.lua
 Data\Druid.lua
 Data\Hunter.lua
 Data\Mage.lua

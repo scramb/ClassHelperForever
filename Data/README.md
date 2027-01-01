@@ -13,7 +13,7 @@ One file per class. `Locale.lua` creates `ns.classes`; each file fills `ns.class
 | `dots` | Bars for debuffs on the target. `quiet` = no "missing" warning |
 | `procs` | Icons shown only while the aura is up. `charges` = segments for the charges |
 | `cooldowns` | `spells` = lists of ranks (lowest first); the first spell you know is shown |
-| `imbue` | Reminder texts for weapon imbues or poisons, from level `minLevel` |
+| `imbue` | Reminder texts for weapon imbues or poisons, from level `minLevel`; `label` renames the element |
 
 `specs` in an entry lists the trees (1–3) it's switched on for by default. Players can switch debuffs, procs and
 cooldowns on or off per spec; `stacks`, `buff` and `free` take the one entry for the current spec.
