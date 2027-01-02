@@ -1,4 +1,4 @@
-<p align="center"><img src="Media/logo.png" width="160" alt="Class Helper Forever logo"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/scramb/ClassHelperForever/main/Media/logo.png" width="160" alt="Class Helper Forever logo"></p>
 
 # Class Helper Forever
 
@@ -82,7 +82,7 @@ Something missing or wrong for your class? Open an
 
 ## Development
 
-`Data/<Class>.lua` says what each spec shows ([format and sources](Data/README.md)), `ClassHelperForever.lua` draws it.
+`Data/<Class>.lua` says what each spec shows ([format and sources](https://github.com/scramb/ClassHelperForever/blob/main/Data/README.md)), `ClassHelperForever.lua` draws it.
 The offline tests load the addon for every class, spec and language: `cd tests && npm ci && npm test`.
 
 Releases are built by [release-please](https://github.com/googleapis/release-please) from
@@ -99,4 +99,4 @@ Talent and spell data from [talentsforever.com](https://talentsforever.com)
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/scramb/ClassHelperForever/blob/main/LICENSE)
