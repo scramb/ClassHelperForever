@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.2](https://github.com/scramb/ClassHelperForever/compare/v0.8.1...v0.8.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* new logo ([#16](https://github.com/scramb/ClassHelperForever/issues/16)) ([164d8aa](https://github.com/scramb/ClassHelperForever/commit/164d8aae6c9b55ca3a4171b09a350a6de34d1282))
+
 ## [0.8.1](https://github.com/scramb/ClassHelperForever/compare/v0.8.0...v0.8.1) (2027-01-01)
 
 
