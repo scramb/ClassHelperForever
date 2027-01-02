@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/scramb/ClassHelperForever/main/Media/logo.png" width="160" alt="Class Helper Forever logo"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/scramb/ClassHelperForever/main/Media/logo.png" width="320" alt="Class Helper Forever logo"></p>
 
 # Class Helper Forever
 
